@@ -2,218 +2,1808 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>專業請假系統</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>員工請假系統</title>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
 <style>
-  :root { --primary: #2196f3; --success: #4caf50; --bg: #f0f2f5; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); padding: 15px; margin: 0; color: #333; }
-  h2 { font-size: 24px; margin: 10px 0; color: #1a73e8; }
-  h3 { font-size: 16px; color: #666; background: #fff; padding: 10px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-  
-  .btn-success {
-    background: var(--success); color: white; border: none; border-radius: 12px;
-    font-size: 18px; font-weight: bold; padding: 18px; width: 100%;
-    margin: 15px 0; box-shadow: 0 4px 6px rgba(76, 175, 80, 0.2);
+  :root {
+    --primary: #1a73e8;
+    --primary-dark: #1557b0;
+    --primary-light: #e8f0fe;
+    --accent: #00b894;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-sub: #64748b;
+    --border: #e2e8f0;
+    --header-h: 58px;
+    --nav-h: 64px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #e5e9f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* 手機 App 外框（桌機自動置中模擬手機尺寸） */
+  .app-shell {
+    max-width: 480px;
+    margin: 0 auto;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 36px rgba(15, 23, 42, 0.12);
+  }
+
+  /* ===== Top Header ===== */
+  .app-header {
+    height: calc(var(--header-h) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 16px 0;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a73e8, #42a5f5);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .header-title-wrap {
+    min-width: 0;
+  }
+
+  .header-title {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-sub {
+    font-size: 11.5px;
+    color: var(--text-sub);
+  }
+
+  .refresh-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .refresh-btn:active { background: var(--bg); }
+  .spin { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== Main Scroll Area ===== */
+  .app-main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 14px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));
+  }
+
+  .page {
+    display: none;
+    animation: pageIn 0.2s ease;
+  }
+
+  .page.active { display: block; }
+
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== 首頁：特休卡片 ===== */
+  .hero-card {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 10px 24px rgba(26, 115, 232, 0.26);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .hero-card::after {
+    content: "";
+    position: absolute;
+    right: -28px;
+    top: -28px;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  .hero-badge {
+    background: rgba(255, 255, 255, 0.18);
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .hero-num {
+    font-size: 38px;
+    font-weight: 800;
+    margin: 8px 0 4px;
+    letter-spacing: -0.5px;
+  }
+
+  .hero-num span {
+    font-size: 15px;
+    font-weight: 500;
+    margin-left: 4px;
+    opacity: 0.9;
+  }
+
+  .progress-track {
+    height: 7px;
+    background: rgba(255, 255, 255, 0.22);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: #69f0ae;
+    border-radius: 99px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  .hero-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    opacity: 0.88;
+    margin-top: 8px;
+  }
+
+  /* ===== 快速入口 ===== */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .action-btn-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.12s;
+  }
+
+  .action-btn-card:active { transform: scale(0.97); }
+
+  .action-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .action-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .action-desc { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+  .section-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 6px 2px 10px;
+  }
+
+  .section-title { font-size: 15px; font-weight: 700; }
+  .section-more {
+    border: none;
+    background: none;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  /* ===== 卡片通用 ===== */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 12px;
+  }
+
+  .card-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* ===== 請假表單頁 ===== */
+  .notice-banner {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field:last-child { margin-bottom: 0; }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px; /* 防止 iOS 自動放大 */
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    border-color: var(--primary);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 10px;
+  }
+
+  .reason-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-sub);
+    border-radius: 99px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .chip:active {
+    background: var(--primary-light);
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .summary-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .summary-row:last-child { margin-bottom: 0; }
+
+  .summary-hours {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  .alert-inline {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: none;
+  }
+
+  .alert-inline.error {
+    display: block;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+  }
+
+  .alert-inline.info {
+    display: block;
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #00b894, #00997a);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(0, 184, 148, 0.28);
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.15s;
+  }
+
+  .submit-btn:active { transform: scale(0.985); }
+  .submit-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ===== 紀錄頁：專業版儀表板與篩選 ===== */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .kpi-val.blue { color: var(--primary); }
+  .kpi-val.orange { color: var(--warning); }
+
+  .kpi-label {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+
+  .type-stats-scroll {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .type-stats-scroll::-webkit-scrollbar { display: none; }
+
+  .type-stat-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 12px;
+    white-space: nowrap;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .type-stat-pill b { color: var(--primary); }
+
+  .filter-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .search-input-wrap {
+    position: relative;
+    margin-bottom: 10px;
+  }
+
+  .search-input-wrap input {
+    width: 100%;
+    padding: 9px 12px 9px 34px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    background: var(--bg);
+    outline: none;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+    pointer-events: none;
+  }
+
+  .filter-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .filter-selects select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+  }
+
+  .status-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .status-pills::-webkit-scrollbar { display: none; }
+
+  .status-pill {
+    flex: 1;
+    text-align: center;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .status-pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* ===== 月份分組與紀錄卡片 ===== */
+  .month-group-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 14px 4px 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .rec-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
     transition: transform 0.1s;
   }
-  .btn-success:active { transform: scale(0.98); }
 
-  .record-item {
-    background: white; border-radius: 15px; padding: 15px; margin-bottom: 12px;
-    border-left: 5px solid var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-    display: flex; justify-content: space-between; align-items: center;
+  .rec-card:active { transform: scale(0.985); }
+
+  .rec-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
   }
-  .status-badge { font-size: 13px; padding: 4px 10px; border-radius: 15px; font-weight: bold; }
-  .badge-未簽核 { background: #ffebee; color: #f44336; }
-  .badge-簽核中 { background: #fff3e0; color: #ff9800; }
-  .badge-已簽核 { background: #e8f5e9; color: #4caf50; }
 
-  * 放大 SweetAlert 按鈕 */
-.swal-btn{
-  font-size:24px !important;
-  padding:18px 32px !important;
-  border-radius:12px !important;
-}
+  .rec-card.st-未簽核::before { background: var(--danger); }
+  .rec-card.st-簽核中::before { background: var(--warning); }
+  .rec-card.st-已簽核::before { background: var(--accent); }
 
-/* 全域輸入放大 */
-input, select, textarea {
-  font-size: 20px;
-  -webkit-text-size-adjust: 100%;
-}
+  .rec-body {
+    min-width: 0;
+    flex: 1;
+    padding-left: 4px;
+  }
 
+  .rec-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+  }
+
+  .rec-type {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .rec-hrs {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .rec-date {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    margin-bottom: 3px;
+  }
+
+  .rec-reason {
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+
+  .badge-未簽核 { background: #fef2f2; color: #dc2626; }
+  .badge-簽核中 { background: #fffbeb; color: #d97706; }
+  .badge-已簽核 { background: #ecfdf5; color: #059669; }
+
+  .empty-box {
+    text-align: center;
+    padding: 36px 16px;
+    background: #fff;
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  /* ===== Bottom Tab Bar ===== */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 30;
+  }
+
+  .nav-tab {
+    flex: 1;
+    height: 100%;
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--text-sub);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .nav-tab.active { color: var(--primary); }
+
+  .nav-tab-center {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00b894, #00997a);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(0, 184, 148, 0.34);
+    transform: translateY(-10px);
+    border: 3px solid #fff;
+    transition: transform 0.15s;
+  }
+
+  .nav-tab.active .nav-tab-center {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    box-shadow: 0 6px 16px rgba(26, 115, 232, 0.36);
+  }
+
+  .nav-badge {
+    position: absolute;
+    top: 8px;
+    right: calc(50% - 20px);
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    border-radius: 99px;
+    padding: 0 4px;
+    display: none;
+  }
+
+  /* ===== 紀錄詳情 Bottom Sheet ===== */
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 60;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .detail-sheet {
+    width: 100%;
+    background: #fff;
+    border-radius: 22px 22px 0 0;
+    padding: 12px 18px calc(22px + env(safe-area-inset-bottom));
+    max-height: 82dvh;
+    overflow-y: auto;
+    animation: slideUp 0.22s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-handle {
+    width: 40px;
+    height: 4px;
+    background: #cbd5e1;
+    border-radius: 99px;
+    margin: 0 auto 14px;
+  }
+
+  .stepper {
+    display: flex;
+    justify-content: space-between;
+    margin: 16px 0;
+    position: relative;
+  }
+
+  .stepper::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 16%;
+    right: 16%;
+    height: 2px;
+    background: var(--border);
+    z-index: 0;
+  }
+
+  .step-item {
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 24px;
+    margin: 0 auto 5px;
+  }
+
+  .step-item.done .step-dot { background: var(--accent); }
+  .step-item.current .step-dot { background: var(--warning); }
+
+  .step-text { font-size: 11.5px; color: var(--text-sub); font-weight: 600; }
+
+  .detail-table {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+  }
+
+  .detail-row span:first-child { color: var(--text-sub); flex-shrink: 0; }
+  .detail-row span:last-child { font-weight: 600; text-align: right; word-break: break-word; }
+
+  .close-detail-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 13px;
+    border: none;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 </style>
 </head>
 
 <body>
+<div class="app-shell">
 
-<h2 id="userInfo">載入中...</h2>
-<h3 id="annualInfo">累計年假載入中...</h3>
+  <!-- 頂部 App 列 -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="avatar" id="userAvatar">?</div>
+      <div class="header-title-wrap">
+        <div class="header-title" id="headerTitle">載入中...</div>
+        <div class="header-sub" id="headerSub">同步資料中</div>
+      </div>
+    </div>
+    <button class="refresh-btn" id="btnRefresh" title="重新整理" aria-label="重新整理">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <polyline points="1 20 1 14 7 14"></polyline>
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+      </svg>
+    </button>
+  </header>
 
-<button id="btnLeaveApply" class="btn-success">＋ 申請請假</button>
-<div id="leaveRecordList"></div>
+  <!-- 主要捲動內容區（三大獨立分頁） -->
+  <main class="app-main" id="appMain">
+
+    <!-- ==================== 分頁 1：首頁總覽 ==================== -->
+    <section id="page-home" class="page active">
+      <div class="hero-card">
+        <div class="hero-top">
+          <span>可用特休假額度</span>
+          <span class="hero-badge" id="heroYearBadge">特休總覽</span>
+        </div>
+        <div class="hero-num" id="heroRemain">--<span>小時</span></div>
+        <div class="progress-track">
+          <div class="progress-fill" id="heroProgress"></div>
+        </div>
+        <div class="hero-footer">
+          <span id="heroTotal">總額：-- h</span>
+          <span id="heroUsed">已申請：-- h</span>
+        </div>
+      </div>
+
+      <div class="action-grid">
+        <button class="action-btn-card" onclick="switchPage('apply')">
+          <div class="action-icon" style="background:#e6f9f4;color:#00a383;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </div>
+          <div>
+            <div class="action-title">我要請假</div>
+            <div class="action-desc">單日 / 多日 / 加班補休</div>
+          </div>
+        </button>
+
+        <button class="action-btn-card" onclick="switchPage('records')">
+          <div class="action-icon" style="background:#e8f0fe;color:#1a73e8;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </div>
+          <div>
+            <div class="action-title">請假紀錄</div>
+            <div class="action-desc">簽核狀態與時數明細</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="section-bar">
+        <div class="section-title">最近請假動態</div>
+        <button class="section-more" onclick="switchPage('records')">查看全部 ›</button>
+      </div>
+      <div id="homeRecentList"></div>
+    </section>
+
+    <!-- ==================== 分頁 2：獨立請假申請頁 ==================== -->
+    <section id="page-apply" class="page">
+      <div class="notice-banner" id="applyModeNotice">
+        <span>ℹ️</span>
+        <span>一般假別將依您的排班表與休息時間自動計算；選擇「加班」或「補休」則直接按實際起迄時間計算，支援跨日申請。</span>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span>假別與事由</span></div>
+        <div class="field">
+          <label for="leaveType">請假假別</label>
+          <select id="leaveType"></select>
+        </div>
+        <div class="field">
+          <label for="leaveReason">請假事由</label>
+          <textarea id="leaveReason" rows="2" placeholder="請簡述請假原因（可點下方標籤快填）"></textarea>
+          <div class="reason-chips">
+            <button type="button" class="chip" onclick="fillReason('處理私事')">處理私事</button>
+            <button type="button" class="chip" onclick="fillReason('身體不適就醫休息')">身體不適</button>
+            <button type="button" class="chip" onclick="fillReason('家庭事務')">家庭事務</button>
+            <button type="button" class="chip" onclick="fillReason('休假調適')">休假調適</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">
+          <span>請假時間區間（支援多日）</span>
+        </div>
+        <div class="field grid-2">
+          <div>
+            <label for="leaveStartDate">開始日期</label>
+            <input type="date" id="leaveStartDate">
+          </div>
+          <div>
+            <label for="leaveStartTime">開始時間</label>
+            <input type="time" id="leaveStartTime" value="09:00">
+          </div>
+        </div>
+        <div class="field grid-2">
+          <div>
+            <label for="leaveEndDate">結束日期</label>
+            <input type="date" id="leaveEndDate">
+          </div>
+          <div>
+            <label for="leaveEndTime">結束時間</label>
+            <input type="time" id="leaveEndTime" value="18:00">
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-row">
+          <span style="color:var(--text-sub);font-weight:600;">預估請假時數</span>
+          <span class="summary-hours" id="calcHoursText">0.00 小時</span>
+        </div>
+        <div class="summary-row" id="applyRemainRow" style="display:none;">
+          <span style="color:var(--text-sub);">申請後預估剩餘特休</span>
+          <span id="applyRemainAfter" style="font-weight:700;">-- 小時</span>
+        </div>
+        <div id="applyAlert" class="alert-inline"></div>
+      </div>
+
+      <button type="button" class="submit-btn" id="btnSubmitLeave">確認送出請假申請</button>
+    </section>
+
+    <!-- ==================== 分頁 3：專業版請假紀錄頁 ==================== -->
+    <section id="page-records" class="page">
+      <!-- 統計 KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val" id="kpiCount">0</div>
+          <div class="kpi-label">篩選筆數</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val blue" id="kpiHours">0h</div>
+          <div class="kpi-label">累計時數</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val orange" id="kpiPending">0</div>
+          <div class="kpi-label">簽核中 / 未簽</div>
+        </div>
+      </div>
+
+      <!-- 各假別統計橫條 -->
+      <div class="type-stats-scroll" id="typeStatsBar"></div>
+
+      <!-- 搜尋與篩選器 -->
+      <div class="filter-box">
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="recSearch" placeholder="搜尋假別、事由或日期...">
+        </div>
+
+        <div class="filter-selects">
+          <select id="recMonthFilter">
+            <option value="ALL">全部月份</option>
+          </select>
+          <select id="recTypeFilter">
+            <option value="ALL">全部假別</option>
+          </select>
+        </div>
+
+        <div class="status-pills" id="statusPills">
+          <button class="status-pill active" data-status="ALL">全部</button>
+          <button class="status-pill" data-status="未簽核">未簽核</button>
+          <button class="status-pill" data-status="簽核中">簽核中</button>
+          <button class="status-pill" data-status="已簽核">已簽核</button>
+        </div>
+      </div>
+
+      <!-- 依月份分組的清單 -->
+      <div id="recordsGroupedList"></div>
+    </section>
+
+  </main>
+
+  <!-- 底部導覽列 -->
+  <nav class="bottom-nav">
+    <button class="nav-tab active" data-tab="home" onclick="switchPage('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>首頁</span>
+    </button>
+
+    <button class="nav-tab" data-tab="apply" onclick="switchPage('apply')">
+      <div class="nav-tab-center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </div>
+      <span style="margin-top:-8px;">請假</span>
+    </button>
+
+    <button class="nav-tab" data-tab="records" onclick="switchPage('records')">
+      <span class="nav-badge" id="navPendingBadge">0</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      <span>紀錄</span>
+    </button>
+  </nav>
+
+  <!-- 紀錄詳情 Bottom Sheet -->
+  <div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeDetail()">
+    <div class="detail-sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;font-size:18px;" id="detailTitle">請假明細</h3>
+        <span class="badge" id="detailBadge">--</span>
+      </div>
+
+      <div class="stepper" id="detailStepper"></div>
+
+      <div class="detail-table">
+        <div class="detail-row"><span>員工姓名</span><span id="dName">--</span></div>
+        <div class="detail-row"><span>假別</span><span id="dType">--</span></div>
+        <div class="detail-row"><span>開始時間</span><span id="dStart">--</span></div>
+        <div class="detail-row"><span>結束時間</span><span id="dEnd">--</span></div>
+        <div class="detail-row"><span>累計時數</span><span id="dHours" style="color:var(--primary);">--</span></div>
+        <div class="detail-row"><span>請假事由</span><span id="dReason">--</span></div>
+      </div>
+
+      <button class="close-detail-btn" onclick="closeDetail()">關閉明細</button>
+    </div>
+  </div>
+
+</div>
 
 <script>
 const API_ENDPOINT = "https://script.google.com/macros/s/AKfycby88wtfB9j0Efoi_FGSLEmrKg9OWjHIWQCdlLrNDdDuszvhaV1qba0FfvQNS-OYgxpZ6A/exec";
-let userId = "", userName = "", remainHours = 0;
+const LIFF_ID = "2010795326-4rJuEjSl";
 
-// 優先從 localStorage 讀取快取，實現秒開
-let cachedRecords = JSON.parse(localStorage.getItem('cachedRecords') || '[]');
-let cachedEmpInfo = JSON.parse(localStorage.getItem('cachedEmpInfo') || 'null');
-let cachedLeaveTypes = JSON.parse(localStorage.getItem('cachedLeaveTypes') || '[]');
+let userId = "", userName = "", remainHours = 0;
+let currentPage = "home";
+let currentStatusFilter = "ALL";
+
+// 本地快取秒開
+let cachedRecords = JSON.parse(localStorage.getItem("cachedRecords") || "[]");
+let cachedEmpInfo = JSON.parse(localStorage.getItem("cachedEmpInfo") || "null");
+let cachedLeaveTypes = JSON.parse(localStorage.getItem("cachedLeaveTypes") || "[]");
+
+// 請假試算與防重複送出狀態
+let currentRequestId = generateRequestId();
+let calcTimer = null;
+let calcController = null;
+let isCalculating = false;
+let isSubmitting = false;
+let calculatedHours = 0;
+const calcCache = new Map();
+
+// ===== 工具函式 =====
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function normalizeTime(t) {
-  if(!t) return "00:00";
-  const parts = t.split(":").map(p => p.padStart(2, "0"));
-  return parts[0] + ":" + parts[1];
+  if (!t) return "00:00";
+  const parts = String(t).split(":").map(p => p.padStart(2, "0"));
+  return `${parts[0]}:${(parts[1] || "00").slice(0, 2)}`;
 }
 
-async function initLIFF(){
-  try{
-    await liff.init({ liffId:"2010795326-4rJuEjSl" });
-    if(!liff.isLoggedIn()) liff.login();
-    const profile = await liff.getProfile();
-    userId = profile.userId; 
-    userName = profile.displayName;
-    document.getElementById("userInfo").textContent = `${userName} 您好`;
-    
-    // 如果本地有快取，先畫出畫面，提升體感速度
-    if(cachedEmpInfo) updateAnnualInfoUI();
-    if(cachedRecords.length > 0) renderLeaveRecords();
-
-    // 背景非同步抓取最新資料，抓完後靜默更新畫面與 localStorage
-    const [empRes, leaveRes, typesRes] = await Promise.all([
-      fetch(`${API_ENDPOINT}?action=getUserInfo&userId=${userId}`).then(r => r.json()),
-      fetch(`${API_ENDPOINT}?action=getLeaveRecords&userId=${userId}`).then(r => r.json()),
-      fetch(`${API_ENDPOINT}?action=getLeaveTypes`).then(r => r.json())
-    ]);
-
-    cachedEmpInfo = empRes;
-    cachedRecords = leaveRes;
-    cachedLeaveTypes = typesRes;
-
-    // 寫入 localStorage 供下次秒開使用
-    localStorage.setItem('cachedEmpInfo', JSON.stringify(empRes));
-    localStorage.setItem('cachedRecords', JSON.stringify(leaveRes));
-    localStorage.setItem('cachedLeaveTypes', JSON.stringify(typesRes));
-    
-    updateAnnualInfoUI();
-    renderLeaveRecords();
-  }catch(e){ 
-    document.getElementById("userInfo").textContent = "請在 LINE 中開啟"; 
-  }
+function normalizeDateSlash(d) {
+  return String(d || "").replace(/-/g, "/");
 }
 
-function updateAnnualInfoUI(){
-  if(!cachedEmpInfo) return;
-  let usedSigned = cachedRecords.filter(r => r.leaveType==="特休" && r.signStatus==="已簽核")
-                                .reduce((sum, r) => sum + parseFloat(r.leaveHours || 0), 0);
-  remainHours = (cachedEmpInfo.total || 0) - usedSigned;
-  document.getElementById("annualInfo").innerHTML = `剩餘特休：<b style="color:blue">${remainHours}</b> 小時`;
+function parseDateTime(dateStr, timeStr) {
+  const clean = normalizeDateSlash(dateStr).split("/");
+  const [hh, mm] = normalizeTime(timeStr).split(":");
+  if (clean.length !== 3) return new Date(NaN);
+  return new Date(Number(clean[0]), Number(clean[1]) - 1, Number(clean[2]), Number(hh), Number(mm));
 }
 
-function renderLeaveRecords() {
-  const container = document.getElementById("leaveRecordList");
-  const data = [...cachedRecords].sort((a, b) => new Date(`${b.startDate} ${b.startTime}`) - new Date(`${a.startDate} ${a.startTime}`));
-  
-  container.innerHTML = data.length ? data.map(r => `
-    <div class="record-item">
-      <div>
-        <div style="font-weight:bold">${r.leaveType} (${r.leaveHours}h)</div>
-        <div style="font-size:12px; color:#888">${r.startDate} ${r.startTime} ~ ${r.endDate} ${r.endTime}</div>
-      </div>
-      <div class="status-badge badge-${r.signStatus}">${r.signStatus}</div>
-    </div>`).join("") : "<p style='text-align:center; color:#999'>目前無請假紀錄</p>";
+function getLocalTodayInput() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-document.getElementById("btnLeaveApply").onclick = async () => {
-  let types = cachedLeaveTypes;
-  if (!types || types.length === 0) {
-    const typesRes = await fetch(`${API_ENDPOINT}?action=getLeaveTypes`);
-    types = await typesRes.json();
-    cachedLeaveTypes = types;
-    localStorage.setItem('cachedLeaveTypes', JSON.stringify(types));
-  }
-  const optionsHTML = types.map(t => `<option value="${t}">${t}</option>`).join("");
-  
-  Swal.fire({
-    title: '📝 請假申請',
-    width: '100%',
-    html: `
-      <div style="display:flex;flex-direction:column;gap:15px;text-align:left;">
-        <label>假別</label><select id="leaveType">${optionsHTML}</select>
-        <label>事由</label><input id="leaveReason" placeholder="請輸入事由">
-        <label>開始日期</label><input type="date" id="leaveStartDate">
-        <label>開始時間</label><input type="time" id="leaveStartTime" value="09:00">
-        <label>結束日期</label><input type="date" id="leaveEndDate">
-        <label>結束時間</label><input type="time" id="leaveEndTime" value="18:00">
-        <label>請假時數</label><input id="leaveHours" readonly style="background:#eee;">
-        <div id="remainDisplay">剩餘特休: ${remainHours} 小時</div>
-      </div>`,
-    showCancelButton: true,
-    confirmButtonText: '送出',
-    cancelButtonText: '取消',
-    didOpen: () => {
-      const sD = document.getElementById("leaveStartDate"), sT = document.getElementById("leaveStartTime"),
-            eD = document.getElementById("leaveEndDate"), eT = document.getElementById("leaveEndTime"),
-            lH = document.getElementById("leaveHours"), lType = document.getElementById("leaveType"),
-            rDisp = document.getElementById("remainDisplay");
+function generateRequestId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
-      async function calc() {
-        if(!sD.value || !sT.value || !eD.value || !eT.value) return;
-        const res = await fetch(`${API_ENDPOINT}?action=calculateLeaveHours&userId=${userId}&startDate=${sD.value}&startTime=${sT.value}&endDate=${eD.value}&endTime=${eT.value}`);
-        const result = await res.json();
-        let hours = Number(result.leaveHours || 0);
-        lH.value = hours.toFixed(2);
-        
-        if(lType.value === "特休") {
-          rDisp.textContent = `剩餘特休: ${Math.max(0, remainHours - hours).toFixed(2)} 小時`;
-        }
-      }
-      sD.addEventListener("change", () => { eD.value = sD.value; calc(); });
-      [sD, sT, eD, eT, lType].forEach(el => el.addEventListener("change", calc));
-    },
-    preConfirm: async () => {
-      Swal.showLoading();
-      const sD = document.getElementById("leaveStartDate").value, sT = document.getElementById("leaveStartTime").value;
-      const eD = document.getElementById("leaveEndDate").value, eT = document.getElementById("leaveEndTime").value;
-      const lh = parseFloat(document.getElementById("leaveHours").value);
-      
-      const isDup = cachedRecords.some(r => `${r.startDate} ${normalizeTime(r.startTime)}` === `${sD} ${normalizeTime(sT)}` && `${r.endDate} ${normalizeTime(r.endTime)}` === `${eD} ${normalizeTime(eT)}`);
-      
-      if(sD !== eD) { Swal.showValidationMessage("起始與終止日期必須為同一天"); return false; }
-      if(new Date(`${eD}T${eT}`) <= new Date(`${sD}T${sT}`)) { Swal.showValidationMessage("終止時間須晚於開始時間"); return false; }
-      if(isDup) { Swal.showValidationMessage("已有相同時間的請假紀錄"); return false; }
-      if(document.getElementById("leaveType").value === "特休" && lh > remainHours) { Swal.showValidationMessage("特休時數不足"); return false; }
+// ===== 分頁切換 =====
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  document.getElementById(`page-${page}`).classList.add("active");
 
-      const response = await fetch(API_ENDPOINT, {
-        method: "POST",
-        body: JSON.stringify({ action: "leave", userId, userName, leaveType: document.getElementById("leaveType").value, 
-                               leaveReason: document.getElementById("leaveReason").value, startDate: sD, startTime: sT, endDate: eD, endTime: eT, leaveHours: lh })
-      });
-      const result = await response.json();
-      if(!result.success) { Swal.showValidationMessage(result.message); return false; }
-      return result;
-    }
-  }).then((res) => {
-    if(res.isConfirmed) {
-      Swal.fire({ icon: "success", title: "申請成功", timer: 1200, showConfirmButton: false });
-      initLIFF();
-    }
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === page);
   });
-};
+
+  const titles = {
+    home: userName ? `${userName} 您好` : "請假總覽",
+    apply: "新增請假申請",
+    records: "我的請假紀錄"
+  };
+  document.getElementById("headerTitle").textContent = titles[page];
+  document.getElementById("appMain").scrollTop = 0;
+
+  if (page === "apply") {
+    ensureApplyDefaults();
+  } else if (page === "records") {
+    renderRecordsPage();
+  }
+}
+
+// ===== 初始化 LIFF =====
+async function initLIFF() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login();
+      return;
+    }
+    const profile = await liff.getProfile();
+    userId = profile.userId;
+    userName = profile.displayName || "員工";
+
+    const avatarEl = document.getElementById("userAvatar");
+    if (profile.pictureUrl) {
+      avatarEl.innerHTML = `<img src="${escapeHtml(profile.pictureUrl)}" alt="avatar">`;
+    } else {
+      avatarEl.textContent = userName.slice(0, 1);
+    }
+
+    if (currentPage === "home") {
+      document.getElementById("headerTitle").textContent = `${userName} 您好`;
+    }
+
+    // 先繪製本地快取畫面（秒開體驗）
+    renderAll();
+
+    // 單次請求拉取最新資料
+    await refreshData();
+  } catch (e) {
+    document.getElementById("headerTitle").textContent = "請在 LINE 中開啟";
+    document.getElementById("headerSub").textContent = "無法取得 LINE 身分";
+  }
+}
+
+async function refreshData() {
+  if (!userId) return;
+  const btn = document.getElementById("btnRefresh");
+  btn.classList.add("spin");
+  document.getElementById("headerSub").textContent = "資料同步中...";
+
+  try {
+    const res = await fetch(`${API_ENDPOINT}?action=initData&userId=${encodeURIComponent(userId)}`).then(r => r.json());
+    if (!res || res.success === false) throw new Error("fetch failed");
+
+    cachedEmpInfo = res.userInfo || { total: 0, remain: 0, used: 0 };
+    cachedRecords = res.leaveRecords || [];
+    cachedLeaveTypes = res.leaveTypes || [];
+
+    localStorage.setItem("cachedEmpInfo", JSON.stringify(cachedEmpInfo));
+    localStorage.setItem("cachedRecords", JSON.stringify(cachedRecords));
+    localStorage.setItem("cachedLeaveTypes", JSON.stringify(cachedLeaveTypes));
+
+    renderAll();
+    const now = new Date();
+    document.getElementById("headerSub").textContent = `已同步 ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  } catch (err) {
+    document.getElementById("headerSub").textContent = "顯示快取資料（離線）";
+  } finally {
+    btn.classList.remove("spin");
+  }
+}
+
+function renderAll() {
+  renderHome();
+  populateApplyLeaveTypes();
+  renderRecordsPage();
+}
+
+// ===== 首頁繪製 =====
+function renderHome() {
+  const total = Number(cachedEmpInfo?.total || 0);
+  const usedAnnual = cachedRecords
+    .filter(r => r.leaveType === "特休")
+    .reduce((sum, r) => sum + (parseFloat(r.leaveHours) || 0), 0);
+  remainHours = Math.max(0, Number((total - usedAnnual).toFixed(2)));
+
+  document.getElementById("heroRemain").innerHTML = `${remainHours}<span>小時</span>`;
+  document.getElementById("heroTotal").textContent = `年度總額：${total} h`;
+  document.getElementById("heroUsed").textContent = `已申請（含簽核中）：${Number(usedAnnual.toFixed(2))} h`;
+
+  const pct = total > 0 ? Math.min(100, Math.round((remainHours / total) * 100)) : 0;
+  document.getElementById("heroProgress").style.width = `${pct}%`;
+
+  // 未完成簽核徽章
+  const pendingCount = cachedRecords.filter(r => r.signStatus !== "已簽核").length;
+  const navBadge = document.getElementById("navPendingBadge");
+  if (pendingCount > 0) {
+    navBadge.textContent = pendingCount;
+    navBadge.style.display = "inline-block";
+  } else {
+    navBadge.style.display = "none";
+  }
+
+  // 最近 3 筆紀錄
+  const sorted = getSortedRecordsWithIndex().slice(0, 3);
+  const container = document.getElementById("homeRecentList");
+  if (!sorted.length) {
+    container.innerHTML = `<div class="empty-box">目前尚無請假紀錄</div>`;
+    return;
+  }
+  container.innerHTML = sorted.map(item => buildRecordCardHTML(item.rec, item.idx)).join("");
+}
+
+function getSortedRecordsWithIndex() {
+  return cachedRecords
+    .map((rec, idx) => ({ rec, idx }))
+    .sort((a, b) => parseDateTime(b.rec.startDate, b.rec.startTime) - parseDateTime(a.rec.startDate, a.rec.startTime));
+}
+
+function buildRecordCardHTML(r, origIndex) {
+  const sameDay = normalizeDateSlash(r.startDate) === normalizeDateSlash(r.endDate);
+  const dateDisplay = sameDay
+    ? `${normalizeDateSlash(r.startDate)} · ${normalizeTime(r.startTime)} ~ ${normalizeTime(r.endTime)}`
+    : `${normalizeDateSlash(r.startDate)} ${normalizeTime(r.startTime)} → ${normalizeDateSlash(r.endDate)} ${normalizeTime(r.endTime)}`;
+
+  return `
+    <div class="record-card st-${escapeHtml(r.signStatus)}" style="display:none"></div>
+    <div class="rec-card st-${escapeHtml(r.signStatus)}" onclick="openDetail(${origIndex})">
+      <div class="rec-body">
+        <div class="rec-head">
+          <span class="rec-type">${escapeHtml(r.leaveType)}</span>
+          <span class="rec-hrs">${r.leaveHours}h</span>
+        </div>
+        <div class="rec-date">${dateDisplay}</div>
+        <div class="rec-reason">${r.leaveReason ? escapeHtml(r.leaveReason) : "無填寫事由"}</div>
+      </div>
+      <span class="badge badge-${escapeHtml(r.signStatus)}">${escapeHtml(r.signStatus)}</span>
+    </div>
+  `;
+}
+
+// ===== 紀錄頁（專業版） =====
+function renderRecordsPage() {
+  const sortedAll = getSortedRecordsWithIndex();
+
+  // 更新月份下拉與假別下拉選項（保留目前選取值）
+  const monthSel = document.getElementById("recMonthFilter");
+  const typeSel = document.getElementById("recTypeFilter");
+  const prevMonth = monthSel.value || "ALL";
+  const prevType = typeSel.value || "ALL";
+
+  const monthsSet = new Set();
+  const typesSet = new Set();
+  sortedAll.forEach(({ rec }) => {
+    const ym = normalizeDateSlash(rec.startDate).slice(0, 7);
+    if (ym) monthsSet.add(ym);
+    if (rec.leaveType) typesSet.add(rec.leaveType);
+  });
+
+  monthSel.innerHTML = `<option value="ALL">全部月份</option>` +
+    Array.from(monthsSet).sort().reverse().map(m => `<option value="${m}">${m.replace("/", "年 ")}月</option>`).join("");
+  monthSel.value = monthsSet.has(prevMonth) ? prevMonth : "ALL";
+
+  typeSel.innerHTML = `<option value="ALL">全部假別</option>` +
+    Array.from(typesSet).map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  typeSel.value = typesSet.has(prevType) ? prevType : "ALL";
+
+  // 執行篩選
+  const keyword = (document.getElementById("recSearch").value || "").trim().toLowerCase();
+  const selMonth = monthSel.value;
+  const selType = typeSel.value;
+
+  const filtered = sortedAll.filter(({ rec }) => {
+    if (currentStatusFilter !== "ALL" && rec.signStatus !== currentStatusFilter) return false;
+    if (selMonth !== "ALL" && !normalizeDateSlash(rec.startDate).startsWith(selMonth)) return false;
+    if (selType !== "ALL" && rec.leaveType !== selType) return false;
+    if (keyword) {
+      const hay = `${rec.leaveType} ${rec.leaveReason} ${rec.startDate} ${rec.endDate} ${rec.signStatus}`.toLowerCase();
+      if (!hay.includes(keyword)) return false;
+    }
+    return true;
+  });
+
+  // KPI 統計
+  const totalHrs = filtered.reduce((s, x) => s + (parseFloat(x.rec.leaveHours) || 0), 0);
+  const pendingCnt = filtered.filter(x => x.rec.signStatus !== "已簽核").length;
+  document.getElementById("kpiCount").textContent = filtered.length;
+  document.getElementById("kpiHours").textContent = `${Number(totalHrs.toFixed(2))}h`;
+  document.getElementById("kpiPending").textContent = pendingCnt;
+
+  // 各假別時數小計
+  const byType = {};
+  filtered.forEach(({ rec }) => {
+    byType[rec.leaveType] = (byType[rec.leaveType] || 0) + (parseFloat(rec.leaveHours) || 0);
+  });
+  const statsBar = document.getElementById("typeStatsBar");
+  const typeEntries = Object.entries(byType);
+  statsBar.innerHTML = typeEntries.length
+    ? typeEntries.map(([k, v]) => `<div class="type-stat-pill"><span>${escapeHtml(k)}</span><b>${Number(v.toFixed(2))}h</b></div>`).join("")
+    : "";
+
+  // 依月份分組渲染
+  const listEl = document.getElementById("recordsGroupedList");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-box">找不到符合條件的請假紀錄</div>`;
+    return;
+  }
+
+  const groups = {};
+  filtered.forEach(item => {
+    const ym = normalizeDateSlash(item.rec.startDate).slice(0, 7) || "未分類";
+    if (!groups[ym]) groups[ym] = { items: [], hours: 0 };
+    groups[ym].items.push(item);
+    groups[ym].hours += (parseFloat(item.rec.leaveHours) || 0);
+  });
+
+  listEl.innerHTML = Object.entries(groups).map(([ym, group]) => {
+    const label = ym.includes("/") ? `${ym.replace("/", "年 ")}月` : ym;
+    return `
+      <div class="month-group-title">
+        <span>${label}</span>
+        <span>${group.items.length} 筆 · ${Number(group.hours.toFixed(2))} 小時</span>
+      </div>
+      ${group.items.map(x => buildRecordCardHTML(x.rec, x.idx)).join("")}
+    `;
+  }).join("");
+}
+
+// ===== 紀錄詳情彈層 =====
+function openDetail(index) {
+  const r = cachedRecords[index];
+  if (!r) return;
+
+  document.getElementById("detailTitle").textContent = `${r.leaveType}明細`;
+
+  const badgeEl = document.getElementById("detailBadge");
+  badgeEl.textContent = r.signStatus;
+  badgeEl.className = `badge badge-${r.signStatus}`;
+
+  // 三階段簽核進度條
+  const step1Class = "done";
+  const step2Class = r.signStatus === "未簽核" ? "current" : "done";
+  const step3Class = r.signStatus === "已簽核" ? "done" : (r.signStatus === "簽核中" ? "current" : "");
+
+  document.getElementById("detailStepper").innerHTML = `
+    <div class="step-item ${step1Class}">
+      <div class="step-dot">✓</div>
+      <div class="step-text">已送出申請</div>
+    </div>
+    <div class="step-item ${step2Class}">
+      <div class="step-dot">${step2Class === "done" ? "✓" : "2"}</div>
+      <div class="step-text">主管簽核一</div>
+    </div>
+    <div class="step-item ${step3Class}">
+      <div class="step-dot">${step3Class === "done" ? "✓" : "3"}</div>
+      <div class="step-text">核准完成</div>
+    </div>
+  `;
+
+  document.getElementById("dName").textContent = r.userName || userName || "--";
+  document.getElementById("dType").textContent = r.leaveType || "--";
+  document.getElementById("dStart").textContent = `${normalizeDateSlash(r.startDate)} ${normalizeTime(r.startTime)}`;
+  document.getElementById("dEnd").textContent = `${normalizeDateSlash(r.endDate)} ${normalizeTime(r.endTime)}`;
+  document.getElementById("dHours").textContent = `${r.leaveHours} 小時`;
+  document.getElementById("dReason").textContent = r.leaveReason || "無填寫事由";
+
+  document.getElementById("detailModal").classList.add("open");
+}
+
+function closeDetail() {
+  document.getElementById("detailModal").classList.remove("open");
+}
+
+// ===== 請假申請頁邏輯 =====
+function populateApplyLeaveTypes() {
+  const sel = document.getElementById("leaveType");
+  const prevVal = sel.value;
+  if (!cachedLeaveTypes || !cachedLeaveTypes.length) return;
+
+  sel.innerHTML = cachedLeaveTypes
+    .map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`)
+    .join("");
+
+  if (prevVal && cachedLeaveTypes.includes(prevVal)) {
+    sel.value = prevVal;
+  }
+}
+
+function ensureApplyDefaults() {
+  const sD = document.getElementById("leaveStartDate");
+  const eD = document.getElementById("leaveEndDate");
+  const today = getLocalTodayInput();
+
+  if (!sD.value) sD.value = today;
+  if (!eD.value || eD.value < sD.value) eD.value = sD.value;
+
+  scheduleCalc();
+}
+
+function fillReason(text) {
+  document.getElementById("leaveReason").value = text;
+}
+
+function setApplyAlert(type, message) {
+  const alertEl = document.getElementById("applyAlert");
+  if (!message) {
+    alertEl.className = "alert-inline";
+    alertEl.textContent = "";
+    return;
+  }
+  alertEl.className = `alert-inline ${type}`;
+  alertEl.textContent = message;
+}
+
+function updateApplyRemainUI(hours) {
+  const lType = document.getElementById("leaveType").value;
+  const remainRow = document.getElementById("applyRemainRow");
+  const remainAfterEl = document.getElementById("applyRemainAfter");
+
+  if (lType === "特休") {
+    remainRow.style.display = "flex";
+    const after = remainHours - hours;
+    remainAfterEl.textContent = `${Math.max(0, after).toFixed(2)} 小時`;
+    remainAfterEl.style.color = after < 0 ? "var(--danger)" : "var(--accent)";
+  } else {
+    remainRow.style.display = "none";
+  }
+}
+
+function checkOverlapLocal(sD, sT, eD, eT) {
+  const nS = parseDateTime(sD, sT);
+  const nE = parseDateTime(eD, eT);
+  if (isNaN(nS.getTime()) || isNaN(nE.getTime())) return false;
+
+  return cachedRecords.some(r => {
+    const exS = parseDateTime(r.startDate, r.startTime);
+    const exE = parseDateTime(r.endDate, r.endTime);
+    return nS < exE && nE > exS;
+  });
+}
+
+async function doCalc() {
+  const sD = document.getElementById("leaveStartDate").value;
+  const sT = document.getElementById("leaveStartTime").value;
+  const eD = document.getElementById("leaveEndDate").value;
+  const eT = document.getElementById("leaveEndTime").value;
+  const lType = document.getElementById("leaveType").value;
+  const hoursEl = document.getElementById("calcHoursText");
+
+  if (!sD || !sT || !eD || !eT || !lType) {
+    calculatedHours = 0;
+    hoursEl.textContent = "0.00 小時";
+    updateApplyRemainUI(0);
+    setApplyAlert("", "");
+    return;
+  }
+
+  const startDt = parseDateTime(sD, sT);
+  const endDt = parseDateTime(eD, eT);
+
+  if (isNaN(startDt.getTime()) || isNaN(endDt.getTime()) || endDt <= startDt) {
+    calculatedHours = 0;
+    hoursEl.textContent = "0.00 小時";
+    updateApplyRemainUI(0);
+    setApplyAlert("error", "終止時間必須晚於開始時間");
+    return;
+  }
+
+  // 檢查是否與既有請假紀錄重疊
+  if (checkOverlapLocal(sD, sT, eD, eT)) {
+    setApplyAlert("error", "⚠️ 此時段與您既有的請假紀錄重疊");
+  } else {
+    setApplyAlert("", "");
+  }
+
+  // 「加班」或「補休」直接按實際起迄時間即時計算（0 延遲）
+  if (lType === "加班" || lType === "補休") {
+    calculatedHours = Number(((endDt - startDt) / 3600000).toFixed(2));
+    hoursEl.textContent = `${calculatedHours.toFixed(2)} 小時`;
+    updateApplyRemainUI(calculatedHours);
+    if (!checkOverlapLocal(sD, sT, eD, eT)) {
+      setApplyAlert("info", `已依「${lType}」實際起迄時間計算`);
+    }
+    return;
+  }
+
+  // 記憶體快取命中則直接顯示
+  const cacheKey = `${sD}_${sT}_${eD}_${eT}_${lType}`;
+  if (calcCache.has(cacheKey)) {
+    calculatedHours = calcCache.get(cacheKey);
+    hoursEl.textContent = `${calculatedHours.toFixed(2)} 小時`;
+    updateApplyRemainUI(calculatedHours);
+    validateApplyPreview(lType, calculatedHours, sD, sT, eD, eT);
+    return;
+  }
+
+  // 取消尚在進行中的舊試算請求
+  if (calcController) calcController.abort();
+  calcController = new AbortController();
+
+  isCalculating = true;
+  hoursEl.textContent = "計算中...";
+
+  try {
+    const url = `${API_ENDPOINT}?action=calculateLeaveHours&userId=${encodeURIComponent(userId)}&startDate=${sD}&startTime=${sT}&endDate=${eD}&endTime=${eT}&leaveType=${encodeURIComponent(lType)}`;
+    const res = await fetch(url, { signal: calcController.signal });
+    const result = await res.json();
+    calculatedHours = Number(result.leaveHours || 0);
+    calcCache.set(cacheKey, calculatedHours);
+    hoursEl.textContent = `${calculatedHours.toFixed(2)} 小時`;
+    updateApplyRemainUI(calculatedHours);
+    validateApplyPreview(lType, calculatedHours, sD, sT, eD, eT);
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      calculatedHours = 0;
+      hoursEl.textContent = "試算失敗";
+    }
+  } finally {
+    isCalculating = false;
+  }
+}
+
+function validateApplyPreview(lType, hours, sD, sT, eD, eT) {
+  if (checkOverlapLocal(sD, sT, eD, eT)) {
+    setApplyAlert("error", "⚠️ 此時段與您既有的請假紀錄重疊");
+    return;
+  }
+  if (hours <= 0) {
+    setApplyAlert("error", "此時段查無符合排班時間，無法送出");
+    return;
+  }
+  if (lType === "特休" && hours > remainHours) {
+    setApplyAlert("error", `特休時數不足（目前剩餘 ${remainHours} 小時）`);
+    return;
+  }
+  setApplyAlert("", "");
+}
+
+function scheduleCalc() {
+  clearTimeout(calcTimer);
+  calcTimer = setTimeout(doCalc, 250);
+}
+
+// ===== 綁定事件監聽 =====
+document.getElementById("btnRefresh").addEventListener("click", refreshData);
+
+document.getElementById("leaveStartDate").addEventListener("change", (e) => {
+  const eD = document.getElementById("leaveEndDate");
+  if (!eD.value || eD.value < e.target.value) {
+    eD.value = e.target.value;
+  }
+  scheduleCalc();
+});
+
+["leaveStartTime", "leaveEndDate", "leaveEndTime", "leaveType"].forEach(id => {
+  document.getElementById(id).addEventListener("change", scheduleCalc);
+});
+
+// 紀錄頁篩選事件
+document.getElementById("recSearch").addEventListener("input", renderRecordsPage);
+document.getElementById("recMonthFilter").addEventListener("change", renderRecordsPage);
+document.getElementById("recTypeFilter").addEventListener("change", renderRecordsPage);
+
+document.getElementById("statusPills").addEventListener("click", (e) => {
+  const btn = e.target.closest(".status-pill");
+  if (!btn) return;
+  currentStatusFilter = btn.dataset.status;
+  document.querySelectorAll(".status-pill").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  renderRecordsPage();
+});
+
+// 送出請假申請
+document.getElementById("btnSubmitLeave").addEventListener("click", async () => {
+  if (isSubmitting) return;
+
+  const sD = document.getElementById("leaveStartDate").value;
+  const sT = document.getElementById("leaveStartTime").value;
+  const eD = document.getElementById("leaveEndDate").value;
+  const eT = document.getElementById("leaveEndTime").value;
+  const lType = document.getElementById("leaveType").value;
+  const lReason = document.getElementById("leaveReason").value.trim();
+
+  if (!userId) {
+    Swal.fire({ icon: "warning", title: "尚未取得使用者身分", text: "請重新整理或於 LINE 中開啟" });
+    return;
+  }
+
+  if (!sD || !eD || !sT || !eT || !lType) {
+    Swal.fire({ icon: "warning", title: "資料不完整", text: "請完整選擇假別與起迄日期時間" });
+    return;
+  }
+
+  const startDt = parseDateTime(sD, sT);
+  const endDt = parseDateTime(eD, eT);
+  if (endDt <= startDt) {
+    Swal.fire({ icon: "warning", title: "時間設定有誤", text: "終止時間必須晚於開始時間" });
+    return;
+  }
+
+  if (isCalculating) {
+    Swal.fire({ icon: "info", title: "時數計算中", text: "請稍候 1 秒再按送出" });
+    return;
+  }
+
+  if (calculatedHours <= 0) {
+    Swal.fire({
+      icon: "warning",
+      title: "無法申請",
+      text: (lType === "加班" || lType === "補休") ? "請假時數必須大於 0" : "查無符合排班時間"
+    });
+    return;
+  }
+
+  if (checkOverlapLocal(sD, sT, eD, eT)) {
+    Swal.fire({ icon: "error", title: "時間重疊", text: "該時段與您既有的請假紀錄重疊" });
+    return;
+  }
+
+  if (lType === "特休" && calculatedHours > remainHours) {
+    Swal.fire({ icon: "error", title: "特休時數不足", text: `目前剩餘特休為 ${remainHours} 小時` });
+    return;
+  }
+
+  // 二次確認對話框
+  const confirmRes = await Swal.fire({
+    title: "確認送出申請？",
+    html: `
+      <div style="text-align:left;font-size:14px;line-height:1.7;">
+        <div><b>假別：</b>${escapeHtml(lType)}</div>
+        <div><b>時間：</b>${normalizeDateSlash(sD)} ${sT} ～ ${normalizeDateSlash(eD)} ${eT}</div>
+        <div><b>總計時數：</b><span style="color:#1a73e8;font-weight:700;">${calculatedHours} 小時</span></div>
+        <div><b>事由：</b>${lReason ? escapeHtml(lReason) : "無"}</div>
+      </div>
+    `,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonText: "確認送出",
+    cancelButtonText: "返回修改",
+    confirmButtonColor: "#00b894"
+  });
+
+  if (!confirmRes.isConfirmed) return;
+
+  // 進入防連點鎖定狀態
+  isSubmitting = true;
+  const submitBtn = document.getElementById("btnSubmitLeave");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "送出處理中...";
+
+  Swal.fire({
+    title: "正在儲存申請...",
+    allowOutsideClick: false,
+    didOpen: () => Swal.showLoading()
+  });
+
+  try {
+    const response = await fetch(API_ENDPOINT, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "leave",
+        requestId: currentRequestId,
+        userId,
+        userName,
+        leaveType: lType,
+        leaveReason: lReason,
+        startDate: sD,
+        startTime: sT,
+        endDate: eD,
+        endTime: eT,
+        leaveHours: calculatedHours
+      })
+    });
+
+    const result = await response.json();
+    if (!result.success) {
+      Swal.fire({ icon: "error", title: "申請失敗", text: result.message || "請稍後再試" });
+      return;
+    }
+
+    // 成功：重設表單與新的 requestId，刷新資料並切換至紀錄頁
+    currentRequestId = generateRequestId();
+    document.getElementById("leaveReason").value = "";
+    calcCache.clear();
+
+    await Swal.fire({
+      icon: "success",
+      title: "申請成功",
+      text: `已登記 ${result.leaveHours || calculatedHours} 小時`,
+      timer: 1400,
+      showConfirmButton: false
+    });
+
+    await refreshData();
+    switchPage("records");
+  } catch (err) {
+    Swal.fire({ icon: "error", title: "網路連線異常", text: "請檢查網路狀態後再試" });
+  } finally {
+    isSubmitting = false;
+    submitBtn.disabled = false;
+    submitBtn.textContent = "確認送出請假申請";
+  }
+});
 
 window.onload = initLIFF;
-
 </script>
 </body>
 </html>
-
-
-
-
 
 
 
